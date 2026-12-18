@@ -1,0 +1,22 @@
+{
+  "diagnostics": [
+    {
+      "severity": "info",
+      "code": "ATLAS_ARTWORK",
+      "object_id": "3be6fd9a-1205-5312-a7d1-34571b231ca4",
+      "message": "Artwork is embedded as texture atlases; original PSD layer history is unavailable in a Zipzi document"
+    },
+    {
+      "severity": "info",
+      "code": "CAN3_TIME_GRID",
+      "object_id": "959aa737-bf9f-5535-8999-2de9b2ad1d18",
+      "message": "Detected 100 FPS anchor grid from declared 30 FPS; maximum timestamp adjustment 0.000210 ms. Authored keys and Bezier shapes are retained; loop transitions use the inferred scene FPS"
+    },
+    {
+      "severity": "info",
+      "code": "CAN3_TIME_GRID",
+      "object_id": "877ec56e-6c94-5efe-bd06-dd7436154a53",
+      "message": "Detected 100 FPS anchor grid from declared 24 FPS; maximum timestamp adjustment 0.000172 ms. Authored keys and Bezier shapes are retained; loop transitions use the inferred scene FPS"
+    }
+  ]
+}

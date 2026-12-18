@@ -1,0 +1,23 @@
+{
+  "FileReferences": {
+    "DisplayInfo": "model.cdi3.json",
+    "Moc": "model.moc3",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "motions/Idle.motion3.json"
+        }
+      ],
+      "Reference": [
+        {
+          "File": "motions/Reference.motion3.json"
+        }
+      ]
+    },
+    "Textures": [
+      "textures/0.png"
+    ]
+  },
+  "Name": "Seabreeze",
+  "Version": 3
+}

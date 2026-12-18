@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>九视角 · 面部地标对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e131c;color:#e3ebf6;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;color-scheme:dark}
+main{max-width:1520px;margin:auto;padding:24px 3vw 54px}h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,31px);letter-spacing:.04em}h2{font-size:17px}
+header,.row,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,.row{justify-content:space-between}header{margin-bottom:18px}
+small,.muted{font-size:13px;color:#a6b6cb}.cyan{color:#69e3d2}.amber{color:#ffc276}
+button,select,.pick{font:inherit;cursor:pointer;border:1px solid #3b4c62;border-radius:8px;background:#233044;padding:7px 12px;color:inherit}
+button:hover,.pick:hover,select:hover{border-color:#67dece}button:disabled{opacity:.45;cursor:default}.primary{background:#74e2cf;color:#07231f;border-color:transparent;font-weight:650}
+.tools{margin:12px 0}.toolbar{padding:10px 14px;border:1px solid #334257;border-radius:12px;background:#192332}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}article{min-width:0;background:#182231;border:1px solid #2d3b4e;border-radius:14px;padding:14px}
+.viewport{margin:12px 0;overflow:auto;height:clamp(380px,54vh,680px);background-color:#111925;border-radius:8px;background-image:radial-gradient(#334053 1px,transparent 1px);background-size:16px 16px}
+canvas{display:block;cursor:crosshair}#overlay{cursor:default}input{accent-color:#68e2cd}input[type=range]{width:113px;vertical-align:middle}
+#status{font-size:14px;color:#9be2d7;min-height:23px}.info{font-size:13px;overflow-wrap:anywhere;color:#aec1d6}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 7px;border-bottom:1px solid #2a394d}
+th:first-child,td:first-child{text-align:left}th{color:#afc1d9;font-weight:500}td button{border:0;background:none;padding:0;text-align:left;width:100%}tr.selected{background:#28424d;color:#9ff6e7}.hint{margin-top:12px;color:#b4c3d9;font-size:14px}
+#findings{margin-top:10px;line-height:1.85;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.viewport{height:55vh}.toolbar{position:sticky;top:0;z-index:2}main{padding:14px 10px}article{padding:10px}.tools{gap:6px}select,button{padding:6px 8px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>九视角 · 面部地标对照</h1><p class="muted">每次核对一个角度。图片只留在本页内存中，关闭前请导出坐标。</p></div>
+<div class="tools"><label>视角 <select id="view" aria-label="当前视角"></select></label><button class="primary" id="save" disabled>导出 JSON</button></div></header>
+<p>先在两张图各选同一对稳定锚点 A、B，再比对五官与发缘。左右均按画面方向，锚点应远离彼此并避开待测部位。</p>
+<div class="toolbar">
+<div class="tools" style="margin:0 0 7px"><label>当前点 <select id="point"></select></label><button id="next">跳过 →</button><button id="undo" disabled>撤销</button><button id="clear" disabled>清空点位</button>
+<label>放大 <select id="zoom"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+<label><input type="checkbox" id="marks" checked> 显示标记</label></div>
+<div id="status" role="status"></div></div>
+<section class="grid" id="sources"></section>
+<section class="grid">
+<article><div class="row"><h2>锚点配准叠图</h2><label>模型不透明度 <input id="alpha" type="range" min="0" max="100" value="50"> <output id="percent">50%</output></label></div>
+<div class="viewport"><canvas id="overlay" aria-label="叠图预览"></canvas></div>
+<div class="info" id="scale"></div>
+<p class="hint"><span class="cyan">绿点为参考</span>，<span class="amber">橙点为模型</span>。连线是两点间的偏差。可调不透明度观察轮廓，或隐藏标记。</p>
+<div class="tools"><label>近眼位置 <select id="near"><option value="">不指定</option><option value="l">画面左</option><option value="r">画面右</option></select></label></div>
+<div id="findings"></div></article>
+<article><div class="row"><h2>对应点残差</h2><small id="progress"></small></div>
+<p class="hint">模型减参考，单位为参考图像素。向右为 +X，向下为 +Y。比例取两点距离除以参考锚距。</p>
+<div class="scroll"><table><thead><tr><th>点位</th><th>参考</th><th>模型</th><th>ΔX</th><th>ΔY</th><th>比例</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint">点表中名称可重新选点。遮挡处直接跳过。两锚点用来确定旋转、缩放和平移，不计入残差。这里的配准不会消除面部透视变形。</p></article>
+</section>
+<p class="hint">视角名称只标记当前记录。换角度前先导出，再清空点位或更换图像。放大后可用滚动条定位。导出文件不包含图片、原文件名或路径。</p>
+</main>
+<script id="geometry">
+function fit(r0,r1,m0,m1){
+ if(!r0||!r1||!m0||!m1)return null;
+ const x=m1.x-m0.x,y=m1.y-m0.y,u=r1.x-r0.x,v=r1.y-r0.y;
+ const d=x*x+y*y,span=Math.hypot(u,v);
+ if(d<1||span<1)return null;
+ const a=(u*x+v*y)/d,b=(v*x-u*y)/d;
+ return {a,b,tx:r0.x-a*m0.x+b*m0.y,ty:r0.y-b*m0.x-a*m0.y,span,scale:Math.hypot(a,b)};
+}
+function project(t,p){return {x:t.a*p.x-t.b*p.y+t.tx,y:t.b*p.x+t.a*p.y+t.ty}}
+function diff(t,r,m){
+ if(!t||!r||!m)return null;
+ const p=project(t,m),dx=p.x-r.x,dy=p.y-r.y;
+ return {dx,dy,pct:100*Math.hypot(dx,dy)/t.span,dxPct:100*dx/t.span,dyPct:100*dy/t.span};
+}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const names=['锚点 A','锚点 B','左眼外角','左眼内角','右眼内角','右眼外角','鼻尖','下巴最低点','左脸颊','右脸颊','发旋','左鬓角','右鬓角'];
+const ids=['A','B','leftEyeOuter','leftEyeInner','rightEyeInner','rightEyeOuter','nose','chin','leftCheek','rightCheek','crown','leftTemple','rightTemple'];
+const colors=['#69e3d2','#ffc276'], images=[null,null], canvases=[], maps=[], historyStack=[],pending=[0,0];
+let dots=[{},{}],current=0;
+const transform=()=>fit(dots[0][0],dots[0][1],dots[1][0],dots[1][1]);
+const residual=i=>i<2?null:diff(transform(),dots[0][i],dots[1][i]);
+const code=i=>i<2?ids[i]:String(i-1);
+const signed=x=>(x>=.05?'+':'')+(Math.abs(x)<.05?'0.0':x.toFixed(1));
+['左上','上','右上','左','正面','右','左下','下','右下'].forEach(v=>$('view').add(new Option(v,v)));
+$('view').selectedIndex=4;
+names.forEach((name,i)=>{
+ $('point').add(new Option(i<2?name:code(i)+' · '+name,i));
+ const row=$('rows').insertRow(),btn=document.createElement('button');
+ btn.textContent=i<2?name:code(i)+' · '+name;
+ btn.onclick=()=>{current=i;refresh();$('sources').scrollIntoView({block:'nearest'})};
+ row.insertCell().append(btn);for(let j=1;j<6;j++)row.insertCell();
+});
+function remember(){
+ historyStack.push({dots:dots.map(obj=>({...obj})),current});
+ if(historyStack.length>120)historyStack.shift();
+}
+function advance(){
+ for(let j=1;j<=names.length;j++){
+  const n=(current+j)%names.length;
+  if(!dots[0][n]||!dots[1][n]){current=n;return}
+ }
+}
+function pointAt(s,event){
+ const map=maps[s];if(!map||!images[s])return;
+ const rect=canvases[s].getBoundingClientRect();
+ const x=(event.clientX-rect.left-map.x)/map.k,y=(event.clientY-rect.top-map.y)/map.k;
+ if(x<0||y<0||x>=images[s].naturalWidth||y>=images[s].naturalHeight)return;
+ remember();dots[s][current]={x,y};
+ if(dots[1-s][current])advance();
+ refresh();
+}
+['参考图','模型图'].forEach((label,s)=>{
+ const box=document.createElement('article');
+ box.innerHTML='<div class="row"><h2>'+label+'</h2><button>选择图片</button><input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden></div><div class="viewport"><canvas aria-label="'+label+'取点"></canvas></div><div class="info">选择本地 PNG、JPG、WebP 或 BMP 图片</div>';
+ $('sources').append(box);
+ const input=box.querySelector('input'),btn=box.querySelector('button'),canvas=box.querySelector('canvas');
+ canvases.push(canvas);box.querySelector('h2').style.color=colors[s];
+ btn.onclick=()=>input.click();
+ input.onchange=()=>{
+  const file=input.files[0];input.value='';if(!file)return;
+  if(!/^(image\/(png|jpeg|webp|bmp))$/.test(file.type)){alert('请选择 PNG、JPG、WebP 或 BMP 静态图片。');return}
+  const token=++pending[s],img=new Image(),url=URL.createObjectURL(file);
+  img.onerror=()=>{URL.revokeObjectURL(url);alert('图片解码失败，原图和点位均已保留。')};
+  img.onload=()=>{
+   URL.revokeObjectURL(url);if(token!==pending[s])return;
+   if(Object.keys(dots[s]).length&&!confirm('换图将清除这一侧的点位和撤销记录，另一侧保留。继续吗？'))return;
+   images[s]=img;dots[s]={};current=0;historyStack.length=0;
+   box.querySelector('.info').textContent=img.naturalWidth+' × '+img.naturalHeight+' px · 点击图像记录当前点';
+   btn.textContent='换图';refresh();
+  };
+  img.src=url;
+ };
+ canvas.onclick=e=>pointAt(s,e);
+});
+canvases.push($('overlay'));
+function draw(s){
+ const c=canvases[s],v=c.parentElement,z=+$('zoom').value,over=s===2,t=transform();
+ const w=Math.floor(v.clientWidth*z),h=Math.floor(v.clientHeight*z);
+ if(!w||!h)return;
+ const dpr=Math.min(window.devicePixelRatio||1,1.75,4096/w,4096/h);
+ c.style.width=w+'px';c.style.height=h+'px';
+ const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+ if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;
+ const ctx=c.getContext('2d');ctx.setTransform(cw/w,0,0,ch/h,0,0);ctx.clearRect(0,0,w,h);
+ const img=images[over?0:s];
+ if(!img||(over&&!t)){
+  ctx.fillStyle='#a6b6cb';ctx.font='15px system-ui';ctx.textAlign='center';
+  ctx.fillText(over?'完成两对锚点后显示叠图':'请先选择本地图片',w/2,h/2);return;
+ }
+ const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+ const x=(w-k*img.naturalWidth)/2,y=(h-k*img.naturalHeight)/2;
+ maps[s]={x,y,k};
+ ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.drawImage(img,0,0);
+ if(over){
+  ctx.globalAlpha=+$('alpha').value/100;ctx.transform(t.a,t.b,-t.b,t.a,t.tx,t.ty);ctx.drawImage(images[1],0,0);
+ }
+ ctx.restore();if(!$('marks').checked)return;
+ function screen(side,i){
+  let p=dots[side][i];if(!p)return null;
+  if(over&&side===1)p=project(t,p);
+  return {x:x+p.x*k,y:y+p.y*k};
+ }
+ if(over){
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+  names.forEach((_,i)=>{const a=screen(0,i),b=screen(1,i);if(!a||!b)return;
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()});
+ }
+ for(const side of over?[0,1]:[s]){
+  names.forEach((_,i)=>{
+   const p=screen(side,i);if(!p)return;
+   ctx.beginPath();ctx.arc(p.x,p.y,i===current?6:4,0,2*Math.PI);
+   ctx.fillStyle=colors[side];ctx.fill();ctx.strokeStyle='#0f1725';ctx.lineWidth=1.5;ctx.stroke();
+   if(over&&side===1)return;
+   const tx=p.x>w-30?p.x-21:p.x+7,ty=p.y<18?p.y+20:p.y-6;
+   ctx.font='bold 13px system-ui';ctx.lineWidth=3;ctx.strokeText(code(i),tx,ty);ctx.fillText(code(i),tx,ty);
+  });
+ }
+}
+function findings(){
+ const near=$('near').value,j=near==='l'?2:4,a=residual(j),b=residual(j+1),n=residual(6),c=residual(7);
+ const notes=[];
+ if(near&&a&&b)notes.push('近眼两眼角平均 ΔY 为 '+signed((a.dy+b.dy)/2)+' px，负值表示上抬。');
+ if(n&&c)notes.push('鼻尖到下巴的垂直距离变化 '+signed(c.dy-n.dy)+' px，正值表示下庭变长。');
+ for(const [i,label] of [[8,'左'],[9,'右']]){
+  const cheek=residual(i),hair=residual(i+3);
+  if(cheek&&hair)notes.push(label+'鬓角相对脸颊的位移为 ('+signed(hair.dx-cheek.dx)+', '+signed(hair.dy-cheek.dy)+') px。');
+ }
+ $('findings').textContent=notes.join(' ')||'选择近眼并标齐两眼角可查看上抬量。鼻尖与下巴、同侧脸颊与鬓角成对后可查看相对变化。';
+}
+function refresh(){
+ const t=transform();let count=0;
+ $('point').selectedIndex=current;
+ names.forEach((_,i)=>{
+  const row=$('rows').rows[i],r=residual(i);
+  row.className=i===current?'selected':'';
+  for(let s=0;s<2;s++){const cell=row.cells[s+1];cell.className=s?'amber':'cyan';cell.textContent=dots[s][i]?'●':'—'}
+  if(dots[0][i]&&dots[1][i])count++;
+  [r?signed(r.dx):'—',r?signed(r.dy):'—',r?r.pct.toFixed(2)+'%':'—'].forEach((x,j)=>row.cells[j+3].textContent=x);
+ });
+ $('progress').textContent=count+' / '+names.length+' 对';
+ $('save').disabled=$('clear').disabled=!dots.some(o=>Object.keys(o).length);
+ $('undo').disabled=!historyStack.length;
+ const missing=['参考图','模型图'].filter((_,s)=>!dots[s][current]);
+ $('status').textContent=names[current]+' · '+(missing.length?'请在'+missing.join('和')+'上点选。两侧完成后自动前进。':'已成对，点击可修正。');
+ if(!t&&dots.every(o=>o[0]&&o[1]))$('status').textContent='锚点 A 与 B 过近，请在点位菜单中重选。';
+ $('scale').textContent=t?'参考锚距 '+t.span.toFixed(1)+' px · 模型缩放 '+t.scale.toFixed(4)+'× · 旋转 '+(Math.atan2(t.b,t.a)*180/Math.PI).toFixed(2)+'°':'等待有效的 A、B 锚点。';
+ findings();canvases.forEach((_,s)=>draw(s));
+}
+$('point').onchange=e=>{current=+e.target.value;refresh()};
+$('near').onchange=findings;
+$('next').onclick=()=>{current=(current+1)%names.length;refresh()};
+$('undo').onclick=()=>{const prev=historyStack.pop();if(prev){dots=prev.dots;current=prev.current;refresh()}};
+$('clear').onclick=()=>{remember();dots=[{},{}];current=0;refresh()};
+$('alpha').oninput=e=>{$('percent').value=e.target.value+'%';draw(2)};
+$('zoom').onchange=()=>{for(const c of canvases){c.style.width='1px';c.style.height='1px'}refresh();requestAnimationFrame(refresh)};
+$('marks').onchange=refresh;
+$('save').onclick=()=>{
+ const data={version:1,view:$('view').value,nearEye:$('near').selectedOptions[0].text,
+  units:'参考图 px，向右、向下为正。模型减参考，百分比以参考锚距为分母。',
+  images:images.map(im=>im?{width:im.naturalWidth,height:im.naturalHeight}:null),
+  modelToReference:transform(),points:names.map((label,i)=>({id:ids[i],label,anchor:i<2,
+   reference:dots[0][i]||null,model:dots[1][i]||null,residual:residual(i)}))};
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ link.download='面部地标_'+data.view+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+window.addEventListener('resize',refresh);refresh();
+</script></body></html>

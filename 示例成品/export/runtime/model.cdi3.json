@@ -1,0 +1,26 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamSwing",
+      "GroupId": "",
+      "Name": "ParamSwing"
+    },
+    {
+      "Id": "ParamRibbon",
+      "GroupId": "",
+      "Name": "ParamRibbon"
+    },
+    {
+      "Id": "ParamGlow",
+      "GroupId": "",
+      "Name": "ParamGlow"
+    }
+  ],
+  "Parts": [
+    {
+      "Id": "PartMain",
+      "Name": "Seabreeze"
+    }
+  ]
+}

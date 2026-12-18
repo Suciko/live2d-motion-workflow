@@ -1,0 +1,135 @@
+{
+  "name": "Seabreeze",
+  "canvas": [
+    512,
+    640
+  ],
+  "parameters": {
+    "ParamSwing": [
+      -1,
+      0,
+      1
+    ],
+    "ParamRibbon": [
+      -1,
+      0,
+      1
+    ],
+    "ParamGlow": [
+      0,
+      0,
+      1
+    ]
+  },
+  "layers": [
+    {
+      "id": "Bell",
+      "file": "atlas.png",
+      "rect": [
+        8,
+        8,
+        260,
+        240
+      ],
+      "xy": [
+        126,
+        33
+      ],
+      "pivot": [
+        256,
+        43
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "drives": {
+        "ParamSwing": {
+          "0": {},
+          "1": {
+            "rotate": 6
+          },
+          "-1": {
+            "rotate": -6
+          }
+        }
+      }
+    },
+    {
+      "id": "Ribbon",
+      "file": "atlas.png",
+      "rect": [
+        288,
+        8,
+        108,
+        312
+      ],
+      "xy": [
+        202,
+        242
+      ],
+      "pivot": [
+        256,
+        43
+      ],
+      "grid": [
+        2,
+        12
+      ],
+      "drives": {
+        "ParamSwing": {
+          "0": {},
+          "1": {
+            "rotate": 6
+          },
+          "-1": {
+            "rotate": -6
+          }
+        },
+        "ParamRibbon": {
+          "0": {},
+          "1": {
+            "bend": 64,
+            "lift": -12
+          },
+          "-1": {
+            "bend": -64,
+            "lift": -12
+          }
+        }
+      }
+    },
+    {
+      "id": "Spark",
+      "file": "atlas.png",
+      "rect": [
+        420,
+        24,
+        80,
+        82
+      ],
+      "xy": [
+        377,
+        92
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "drives": {
+        "ParamGlow": {
+          "0": {
+            "alpha": 0,
+            "sx": 0.42,
+            "sy": 0.42,
+            "y": 16
+          },
+          "1": {}
+        }
+      }
+    }
+  ],
+  "motions": [
+    "idle.json"
+  ]
+}

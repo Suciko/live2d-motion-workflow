@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';media-src 'self' file: blob:;img-src 'self' file: data:;connect-src 'none'">
+<title>Live2D · 动作对照台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c151f;color:#eaf2f5;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--ink:#a4b9c6;--line:#2a3c4a;--card:#152431;--mint:#86ead7;--gold:#ffbe8f}
+h1,h2,p{margin:0}button,.btn,input,select{font:inherit;color:inherit;accent-color:var(--mint)}input:not([type=range],[type=checkbox]),select{background:#0d1a25;border:1px solid #3b5365;padding:7px 9px;border-radius:6px;min-width:0;width:100%}
+button,.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #395161;background:#1a303f;border-radius:7px;padding:6px 12px;white-space:nowrap}button:hover,.btn:hover{border-color:var(--mint);color:var(--mint)}:focus-visible{outline:2px solid #5dddff;outline-offset:3px}
+.mint,.mint:hover{background:var(--mint);color:#102834;font-weight:700;border-color:transparent}.mint:hover{background:#b9ffee}.muted,small,label{color:var(--ink)}.btn{color:#eaf2f5}small{font-size:12px}a{color:var(--mint)}.wrap{max-width:1500px;margin:0 auto;padding:0 clamp(16px,3vw,52px)}
+header,.row,.tools,.bar,.pane,.head,.guide{display:flex;align-items:center;gap:10px}.row,.tools,.bar,.head,.guide{flex-wrap:wrap}
+header{flex-wrap:wrap;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line)}h1{font-weight:680;font-size:20px;letter-spacing:1px}h1 span{font-size:13px;color:var(--mint);margin-right:13px;letter-spacing:.12em}header small{display:flex;align-items:center;gap:9px}header small:before{content:"";height:7px;width:7px;background:var(--mint);border-radius:50%}
+.head{justify-content:space-between;margin:22px 0 16px}.tag{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--mint);text-transform:uppercase}.head h2{font-size:24px;letter-spacing:1px}.head p{margin-top:4px;color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:18px}
+.stage,aside,.info{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;min-width:0}
+.figures{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}figure{min-width:0;margin:0;background:#102f44}
+.pane{padding:12px 14px;background:#192c3a;justify-content:space-between}.pane b{font-size:14px}.pane b i{font:600 11px Consolas,monospace;color:var(--mint);margin-right:7px}figure+figure b i{color:var(--gold)}
+.pane span:first-child{display:grid;min-width:0}.name{color:var(--ink);font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}video{display:block;width:100%;height:clamp(235px,43vh,535px);object-fit:contain}
+.controls{padding:14px 17px}.tools{gap:7px}.tools select{width:auto}.tools label{display:flex;align-items:center;gap:6px;font-size:12px}.tools input[type=number]{width:68px;padding:5px}
+#clock{font:600 15px Consolas,monospace;color:var(--mint);margin-left:auto}.timeline{padding:12px 0 0;position:relative}#playhead{width:100%;margin:0;cursor:pointer}#marks{height:14px;position:relative;margin:0 8px}#marks button{position:absolute;top:2px;transform:translateX(-50%) rotate(45deg);background:#ffbd8b;border:0;border-radius:2px;padding:5px}
+aside{padding:16px 17px;display:flex;flex-direction:column;gap:10px}aside h2{font-size:17px}aside .row{justify-content:space-between}aside .btn{font-size:12px;padding:5px 9px}aside label{font-size:12px;display:block}aside .fields{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+aside input,aside select{color:#eaf2f5;font-size:14px}#valueRange{width:100%;margin:4px 0}#plot{display:block;width:100%;height:74px;background:#0d1a25;border-radius:6px}.list{flex:1;height:118px;min-height:95px;max-height:170px;overflow:auto}
+table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:12px;text-align:left;color:#c6d7e2}td{padding:4px 0;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td:first-child{width:68px}td:nth-child(2){width:53px}td:last-child{width:35px}td button{font:13px Consolas,monospace;background:none;color:var(--mint);border:none;padding:3px}td:last-child button{color:#ffb7ae;font:12px inherit}
+#status{font-size:13px;color:var(--mint);min-height:24px}#status.error{color:#ffd09e}#download{width:100%;padding:10px}#hint{font-size:12px;color:var(--ink)}.info{margin:18px 0 32px;padding:15px 18px}summary{font-weight:650;cursor:pointer;color:#d9edfa}.guide{margin:13px 0 5px;align-items:flex-start;gap:22px}.guide div{flex:1 1 260px}.guide b{display:block;color:var(--gold);margin-bottom:4px}.guide p{color:var(--ink);font-size:13px}code{color:#e6d3a4}input[type=file]{display:none}
+@media(max-width:990px){main{grid-template-columns:1fr}video{height:36vh}.list{flex:auto}.head h2{font-size:20px}}@media(max-width:560px){.pane{flex-wrap:wrap;gap:4px;padding:7px}.pane .btn{font-size:11px;padding:4px 8px}header small{display:none}.head p{font-size:12px}.tools button{padding:6px 8px}#clock{font-size:13px}video{height:28vh}}
+</style>
+</head>
+<body><div class="wrap"><header><h1><span>LIVE2D</span>动作对照台</h1><div class="row"><a class="btn" href="register.html" target="_blank">分件对位</a><a class="btn" href="landmarks.html" target="_blank">面部地标</a><a class="btn" href="guide.html#grid" target="_blank">九点检查</a></div><small>离线处理 · 文件留在本机</small></header>
+<section class="head"><div><h2>把动作拆成几个时刻</h2><p>先看起势、极值和回落。拖到关键帧，填入模型参数值，再记录。</p></div><div class="row"><button id="reset">载入风铃示例</button><a class="btn" href="guide.html" target="_blank">使用说明 ↗</a></div></section>
+<main><section class="stage"><div class="figures">
+<figure><div class="pane"><span><b><i>A</i>动作参考</b><span class="name" id="aname"></span></span><label class="btn" tabindex="0">选本地视频<input type="file" id="srcA" accept="video/*"></label></div><video id="a" muted playsinline preload="auto"></video></figure>
+<figure><div class="pane"><span><b><i>B</i>模型回读</b><span class="name" id="bname"></span></span><label class="btn" tabindex="0">选对照视频<input type="file" id="srcB" accept="video/*"></label></div><video id="b" muted playsinline preload="auto"></video></figure>
+</div>
+<div class="controls">
+<div class="tools"><button id="play" class="mint">▶ 播放</button><button id="prev" title="左方向键">−1 帧</button><button id="next" title="右方向键">+1 帧</button>
+<select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option></select>
+<span id="clock">0.000 / 6.000 s</span></div>
+<div class="timeline"><input type="range" id="playhead" min="0" max="6" value="0" step=".0001" aria-label="时间"><div id="marks"></div></div>
+<div class="tools"><label>采样 FPS<input id="fps" type="number" min="1" max="120" value="24"></label>
+<label>B 偏移（秒）<input type="number" id="delay" value="0" step=".05"></label>
+<label><input id="repeat" type="checkbox" checked>重复预览</label><button id="solo">只看 A</button></div>
+<p class="muted" style="margin-top:13px;font-size:12px">空格播放或暂停，方向键按设定的 FPS 步进。B 按 A 的秒数加偏移定位，超出范围停在边界。</p>
+</div>
+</section>
+<aside><div class="row"><h2>参数打点</h2><label class="btn" tabindex="0">读参数表<input id="loadRig" type="file" accept=".json"></label></div>
+<div class="fields"><label>当前参数<select id="param"></select></label><label>目标值<input type="number" id="value" step=".01" value="0"></label></div>
+<div><div class="row"><small id="rangeLabel"></small><button style="padding:1px 7px;font-size:11px" id="rest">默认值</button></div><input id="valueRange" type="range" step=".01" min="-1" max="1" value="0" aria-label="参数值"></div>
+<div class="row" style="flex-wrap:nowrap"><input id="note" maxlength="80" placeholder="备注 · 如发梢到达最右侧" aria-label="动作备注"><button class="mint" id="key">＋ 记录</button></div>
+<div><svg id="plot" viewBox="0 0 300 76" preserveAspectRatio="none" aria-label="关键点示意图"></svg><div class="row"><small id="total"></small><button style="font-size:11px;padding:2px 6px" id="undo">撤销打点</button></div></div>
+<div class="list"><table aria-label="当前参数的关键帧"><tbody id="keys"></tbody></table></div>
+<div class="row"><label style="width:56%">动作名<input id="clip" value="Reference" maxlength="40" spellcheck="false"></label><label><input type="checkbox" id="loop" checked>首尾同值</label></div>
+<button id="download" class="mint">导出动作 JSON</button>
+<div id="status" role="status"></div><div id="hint">可用 build.py 构建或 attach_motion.py 追加。示意折线连接采样点，实际运动由 SDK 平滑插值。关闭前请导出。</div>
+</aside></main>
+<details open class="info"><summary>从本地视频到 Live2D 的三个步骤</summary><div class="guide">
+<div><b>01　固定镜头，分动作取参考</b><p>把本地生成的无声短视频放在 A。一次只看一个动作，先剔除五官、指头、饰品明显漂移的段落。示例 A 与 B 都来自同一个风铃模型的两条不同动作。</p></div>
+<div><b>02　按实际模型手动取值</b><p>读取 rig.json 或模型的 param.json，再选择参数。记录发根启动、发梢到达极值和落稳等时刻。切换参数会保留其他轨道。换参考片或换参数表会清空打点。</p></div>
+<div><b>03　回到工程里复验</b><p>用 <code>build.py --motion</code> 或 <code>attach_motion.py add</code> 写入新工程，导出后用 <code>review.py</code> 回读，放在 B 逐帧比对。手工 Cubism 工程可照表录入参数。此页只记录时刻和值，不会自动生成绑定。</p></div>
+</div></details>
+</div><script>
+'use strict';
+const $=id=>document.getElementById(id),a=$('a'),b=$('b'),clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),round=v=>Math.round(v*10000)/10000;
+const example={"name":"Reference","duration":6,"fps":24,"loop":true,"tracks":{"ParamSwing":[[0,0],[0.5,0.3],[1.25,-0.68],[2,0.97],[2.8,-0.9],[3.54,0.65],[4.42,-0.45],[5.25,0.31],[5.84,-0.067],[6,0]],"ParamRibbon":[[0,0],[0.76,-0.3],[1.6,0.87],[2.31,-1],[3.08,0.77],[3.88,-0.65],[4.82,0.49],[5.63,-0.2],[6,0]],"ParamGlow":[[0,0],[1.31,0],[1.57,0.88],[1.96,0],[3.38,0],[3.54,1],[4,0],[6,0]]}};
+let params,tracks={},history=[],dirty=false,media={},busy=false;
+const tell=(msg,bad=false)=>{$('status').textContent=msg;$('status').className=bad?'error':''};
+const now=()=>round(Number($('playhead').value)),dur=()=>Number($('playhead').max),par=()=>$('param').value;
+function pause(){a.pause();b.pause();$('play').textContent='▶ 播放'}
+function sync(t,force=false){
+ let dest=t+(Number($('delay').value)||0);
+ if(!Number.isFinite(b.duration))return;
+ if(dest<0||dest>=b.duration){b.pause();b.currentTime=clamp(dest,0,b.duration);return}
+ if(force||Math.abs(b.currentTime-dest)>.07)b.currentTime=dest;
+ if(!a.paused&&b.paused)b.play().catch(()=>{});
+}
+function meter(t){$('playhead').value=t;$('clock').textContent=t.toFixed(3)+' / '+dur().toFixed(3)+' s'}
+function seek(t){pause();t=clamp(t,0,dur());a.currentTime=t;meter(t);sync(t,true)}
+function step(dir){let fps=clamp(+$('fps').value||24,1,120);seek((Math.round(now()*fps)+dir)/fps)}
+function tick(){if(a.paused)return;meter(a.currentTime);sync(a.currentTime);requestAnimationFrame(tick)}
+async function toggle(){
+ if(!a.paused){pause();return}
+ if(a.ended||now()>=dur())seek(0);
+ try{await a.play();$('play').textContent='Ⅱ 暂停';sync(a.currentTime,true);requestAnimationFrame(tick)}
+ catch{tell('浏览器无法播放这个文件，请先转为 H.264 MP4。',true)}
+}
+function assign(which,src,caption){
+ let video=$(which);if(media[which])URL.revokeObjectURL(media[which]);
+ if(typeof src!=='string')src=media[which]=URL.createObjectURL(src);
+ video.muted=true;video.src=src;$(which+'name').textContent=caption;video.playbackRate=Number($('rate').value)
+}
+function confirmLoss(){return !dirty||confirm('替换会清空已记录的关键点。确定继续？')}
+function clearKeys(){history=[];tracks={};dirty=false}
+function bindParams(table){
+ params=table;$('param').replaceChildren(...Object.keys(params).map(k=>new Option(k,k)));changeParam()
+}
+function setVal(v){$('value').value=v;$('valueRange').value=v}
+function changeParam(){
+ const [lo,def,hi]=params[par()];$('rangeLabel').textContent=lo+' ～ '+hi+'　默认 '+def;
+ $('valueRange').min=$('value').min=lo;$('valueRange').max=$('value').max=hi;setVal(def);$('note').value='';draw()
+}
+function reset(){
+ if(!confirmLoss())return;
+ pause();clearKeys();$('fps').value=24;$('delay').value=0;$('clip').value='Reference';$('loop').checked=true;
+ assign('a','demo/reference.mp4','风铃 · 参考动作');assign('b','demo/sample.mp4','风铃 · 初版待机');
+ for(const [k,rows] of Object.entries(example.tracks))tracks[k]=rows.map(([t,v])=>[t,v,'']);
+ bindParams({ParamSwing:[-1,0,1],ParamRibbon:[-1,0,1],ParamGlow:[0,0,1]});tell('示例已载入。追加到示例工程前请换一个新动作名。')
+}
+function draw(){
+ if(!par())return;
+ const s=tracks[par()]||[],d=dur(),[lo,,hi]=params[par()];
+ $('marks').replaceChildren();$('keys').replaceChildren();
+ const pt=([t,v])=>[5+t/d*290,70-64*(v-lo)/(hi-lo)];
+ let points=s.map(row=>pt(row).join(',')).join(' ');
+ $('plot').innerHTML='<path d="M0 38H300" stroke="#344759" stroke-dasharray="4 5"/><polyline fill="none" stroke="#86ead7" stroke-width="2" points="'+points+'"/>'+s.map(row=>'<circle cx="'+pt(row)[0]+'" cy="'+pt(row)[1]+'" r="3" fill="#ffbf85"/>').join('');
+ s.forEach(([t,v,n],i)=>{
+ const jump=()=>{seek(t);setVal(v);$('note').value=n};
+ let btn=document.createElement('button');btn.title=t+' s  '+v;btn.style.left=(100*t/d)+'%';btn.onclick=jump;$('marks').append(btn);
+ let row=$('keys').insertRow();let tm=document.createElement('button');tm.textContent=t.toFixed(3);tm.onclick=jump;row.insertCell().append(tm);row.insertCell().textContent=v;row.insertCell().textContent=n;row.title=n;
+ let del=document.createElement('button');del.textContent='移除';del.onclick=()=>{backup();s.splice(i,1);draw()};row.insertCell().append(del)
+ });
+ $('total').textContent=s.length+' 个点 · 共 '+Object.values(tracks).filter(r=>r.length).length+' 条轨道';$('undo').disabled=!history.length
+}
+function backup(){history.push(JSON.stringify(tracks));if(history.length>50)history.shift();dirty=true}
+function key(){
+ seek(now());let val=+$('value').value,[l,,h]=params[par()];
+ if(!$('value').value||!Number.isFinite(val)||val<l||val>h)return tell('参数超出当前范围。',true);
+ backup();let s=tracks[par()]||[],t=now();
+ tracks[par()]=[...s.filter(r=>Math.abs(r[0]-t)>.0005),[t,val,$('note').value.trim()]].sort((m,n)=>m[0]-n[0]);
+ $('note').value='';draw();tell('已记录 '+par()+' · '+t+' s')
+}
+function save(){
+ const d=round(dur()),name=$('clip').value.trim(),fps=+$('fps').value,loop=$('loop').checked;
+ if(!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name))return tell('动作名用英文字母开头，只含字母、数字和下划线。',true);
+ if(!a.videoWidth||!isFinite(a.duration)||d<=0||d>3600||!Number.isInteger(fps)||fps<1||fps>120)return tell('请检查视频解码、时长和帧率。',true);
+ const obj={name,duration:d,fps,loop,tracks:{},notes:[]};
+ for(const [k,rows] of Object.entries(tracks)){
+  if(!rows.length)continue;
+  let s=rows.map(([t,v,n])=>{if(n)obj.notes.push({parameter:k,time:t,note:n});return [Math.min(d,t),v]});
+  if(s[0][0]>0)s.unshift([0,params[k][1]]);
+  let last=s[s.length-1];
+  if(last[0]<d)s.push([d,loop?s[0][1]:last[1]]);
+  else if(loop&&last[1]!==s[0][1])return tell(k+' 首尾不一致。调整结束点或取消首尾同值。',true);
+  obj.tracks[k]=s
+ }
+ if(!Object.keys(obj.tracks).length)return tell('请至少记录一个关键点。',true);
+ const link=document.createElement('a');link.download=name+'.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+ dirty=false;tell('已发起下载。缺少的起点用默认值，终点按循环设置补齐。')
+}
+a.onloadedmetadata=()=>{$('playhead').max=round(a.duration);seek(0);draw()};
+b.onloadedmetadata=()=>sync(now(),true);
+a.onended=()=>{if($('repeat').checked){seek(0);toggle()}else seek(dur())};
+for(let id of ['a','b']){
+ $(id).onerror=()=>tell(id.toUpperCase()+' 无法解码，请选 H.264 MP4 或 WebM。',true);
+ $('src'+id.toUpperCase()).onchange=e=>{
+ let f=e.target.files[0];e.target.value='';if(!f||(id==='a'&&!confirmLoss()))return;
+ pause();if(id==='a'){clearKeys();$('clip').value='Take01';$('loop').checked=false;$('delay').value=0;draw()}
+ assign(id,f,f.name);tell(id==='a'?'已清空示例打点。请核对采样 FPS，按模型选择参数。':'已更换对照视频。')
+ }
+}
+$('loadRig').onchange=async e=>{
+ let f=e.target.files[0];e.target.value='';if(!f||!confirmLoss())return;
+ try{
+ const p=JSON.parse(await f.text()).parameters;
+ if(!p||!Object.keys(p).length||!Object.entries(p).every(([k,r])=>/^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(k)&&k!=='constructor'&&k!=='toString'&&Array.isArray(r)&&r.length===3&&r.every(Number.isFinite)&&r[0]<=r[1]&&r[1]<=r[2]&&r[0]<r[2]))throw Error();
+ clearKeys();$('clip').value='Take01';bindParams(p);tell('已读取 '+Object.keys(p).length+' 个参数。')
+ }catch{tell('检查参数表的 parameters 字段和数值范围。',true)}
+};
+$('playhead').oninput=()=>seek(now());$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('play').onclick=toggle;
+$('delay').onchange=()=>sync(now(),true);$('param').onchange=changeParam;
+$('valueRange').oninput=e=>$('value').value=e.target.value;$('value').oninput=e=>$('valueRange').value=e.target.value;
+$('rest').onclick=()=>setVal(params[par()][1]);$('key').onclick=key;$('download').onclick=save;$('reset').onclick=reset;
+$('undo').onclick=()=>{if(history.length){tracks=JSON.parse(history.pop());draw();tell('已撤销最近的打点操作。')}};
+$('solo').onclick=()=>{let hidden=b.parentElement.hidden=!b.parentElement.hidden;document.querySelector('.figures').style.gridTemplateColumns=hidden?'1fr':'1fr 1fr';$('solo').textContent=hidden?'双画面':'只看 A'};
+$('rate').onchange=()=>a.playbackRate=b.playbackRate=+$('rate').value;
+document.addEventListener('keydown',e=>{if(e.target.matches('label.btn')&&e.key==='Enter'){e.target.querySelector('input').click();return}
+ if(e.target.matches('input,select,button,a,summary'))return;
+ if(['Space','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();if(e.code==='Space')toggle();else step(e.code==='ArrowLeft'?-1:1)}
+});
+reset()
+</script></body></html>

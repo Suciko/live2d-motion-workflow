@@ -1,0 +1,49 @@
+{
+  "parameters": {
+    "ParamAngleX": [
+      -20,
+      0,
+      20
+    ],
+    "ParamAngleY": [
+      -12,
+      0,
+      12
+    ],
+    "ParamAngleZ": [
+      -8,
+      0,
+      8
+    ],
+    "ParamEyeLOpen": [
+      0,
+      1,
+      1
+    ],
+    "ParamEyeROpen": [
+      0,
+      1,
+      1
+    ],
+    "ParamEyeBallX": [
+      -1,
+      0,
+      1
+    ],
+    "ParamEyeBallY": [
+      -1,
+      0,
+      1
+    ],
+    "ParamMouthOpenY": [
+      0,
+      0,
+      1
+    ],
+    "ParamMouthForm": [
+      -1,
+      0,
+      1
+    ]
+  }
+}

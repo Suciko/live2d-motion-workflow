@@ -1,0 +1,17 @@
+{
+  "Neutral": {},
+  "Left": {
+    "ParamSwing": 1,
+    "ParamRibbon": -1,
+    "ParamGlow": 0.6
+  },
+  "Right": {
+    "ParamSwing": -1,
+    "ParamRibbon": 1,
+    "ParamGlow": 1
+  },
+  "Return": {
+    "ParamSwing": 0,
+    "ParamRibbon": 0.6
+  }
+}

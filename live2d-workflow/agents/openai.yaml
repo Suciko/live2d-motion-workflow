@@ -1,0 +1,4 @@
+interface:
+  display_name: "Live2D 立绘与动作工作流"
+  short_description: "从分层立绘、局部补图到本地视频动作参考、绑定导出和运行包检查"
+  default_prompt: "使用 $live2d-workflow 检查我的立绘和工程，按可用素材制作 Live2D，比较关键姿势并交付验证记录。"

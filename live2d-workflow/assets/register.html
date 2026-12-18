@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Live2D · 分件对位台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c151f;color:#eaf2f5;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--ink:#a4b9c6;--line:#2a3c4a;--card:#152431;--mint:#86ead7;--gold:#ffbe8f;color-scheme:dark}
+main{max-width:1540px;margin:auto;padding:20px 3vw 48px}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:16px}small,.hint{font-size:13px;color:var(--ink)}.gold{color:var(--gold)}.mint{color:var(--mint)}
+header,.row,.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header,.row{justify-content:space-between}header{margin-bottom:18px}
+button,input,select,textarea{font:inherit;color:inherit;accent-color:var(--mint)}input:not([type=range],[type=checkbox]),select,textarea{background:#0d1a25;border:1px solid #3b5365;padding:6px 9px;border-radius:6px;min-width:0;width:100%}
+button{cursor:pointer;border:1px solid #395161;background:#1a303f;border-radius:7px;padding:6px 12px;white-space:nowrap}button:hover,button.active{border-color:var(--mint);color:var(--mint)}button:disabled{cursor:default;opacity:.45}button.primary{background:var(--mint);color:#10222a;font-weight:650}button.active{background:#24534e}:focus-visible{outline:2px solid #5dddff;outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:16px;align-items:start}
+article,aside{border-radius:14px;background:var(--card);border:1px solid var(--line);padding:15px;min-width:0}
+article{position:sticky;top:10px}section+section{border-top:1px solid #354755;margin-top:13px;padding-top:13px}input[type=range]{width:115px;vertical-align:middle}
+#port{height:clamp(320px,58vh,830px);margin:12px 0;overflow:auto;background:#081119;border:1px solid var(--line);border-radius:8px;padding:1px}
+#pad{min-width:100%;min-height:100%;display:flex;align-items:center;justify-content:center;width:max-content;height:max-content}
+#board{position:relative;overflow:hidden;flex:none;touch-action:none;cursor:move;user-select:none}
+.check{background:repeating-conic-gradient(#445566 0 25%,#2b3a49 0 50%) 0 0/24px 24px}.light{background:#f5f6f8}.dark{background:#10151c}
+#board img,#bounds,#pivot{position:absolute;pointer-events:none}#baseImg{inset:0;width:100%;height:100%}#bounds{outline:1px dashed #ffbe8f;box-shadow:0 0 0 2px #182a3899}
+#pivot{width:14px;height:14px;border:2px solid #071320;box-shadow:0 0 0 2px #86ead7;border-radius:50%;transform:translate(-50%,-50%);background:#86ead7}
+#board.target{cursor:crosshair}#blank{text-align:center;color:var(--ink);padding:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0}.pair label{min-width:0}
+select{width:auto}.tools select{width:auto}#stats,#warning,#msg{overflow-wrap:anywhere}#stats{font-variant-numeric:tabular-nums}#warning{margin-top:5px}
+textarea{font:12px/1.5 Consolas,monospace;resize:vertical;display:block;margin:10px 0}.sp{margin-top:10px}
+@media(max-width:940px){.layout{grid-template-columns:1fr}article{position:static}#port{height:52vh}main{padding:14px 10px}article,aside{padding:12px}}
+</style></head><body><main>
+<header><div><h1>分件对位台</h1><p class="hint">核对透明边缘，定位 Nano Banana 3 下载的局部补图。仅在本机读取图片。</p></div>
+<div class="tools"><button id="chooseBase">1　选择原画</button><button id="choosePart" class="primary">2　选择分件</button>
+<input id="base" type="file" accept="image/png,image/jpeg,image/webp" hidden><input id="part" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></header>
+<div class="layout">
+<article>
+<div class="row"><div class="tools"><label><input type="checkbox" id="original" checked> 原画</label><label><input type="checkbox" id="visible" checked> 分件</label><label><input type="checkbox" id="guides" checked> 边界与支点</label></div>
+<div class="tools"><select id="bg" aria-label="底色"><option value="check">棋盘格</option><option value="light">浅色底</option><option value="dark">深色底</option></select>
+<select id="zoom" aria-label="缩放"><option value="1">适应画布</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option><option value="pixel">原始像素</option></select></div></div>
+<div id="port"><div id="pad"><div id="blank"><h2>载入原画与局部分件</h2><p class="sp">按原画像素定位。可先单独载入分件检查透明度。</p></div>
+<div id="board" class="check" tabindex="0" aria-label="拖动分件，方向键微调" hidden><img id="baseImg" alt="" draggable="false"><img id="partImg" alt="" draggable="false"><div id="bounds"></div><div id="pivot"></div></div></div></div>
+<div class="row"><label>分件不透明度 <input type="range" min="0" max="100" id="opacity" value="100"> <output id="pct">100%</output></label>
+<div class="tools"><button id="half">50%</button><button id="full">100%</button><button id="solo">检查透明底</button></div></div>
+<p id="canvasInfo" class="hint sp">画布左上角为原点，向右、向下为正。点击画布后用方向键微调 1 px。</p>
+<section class="sp"><h2>原始分件的 Alpha 检查</h2><div id="stats" class="mint">等待选择分件。</div><div id="warning" class="gold" role="status"></div>
+<p class="hint">橙框圈出 Alpha 大于 0 的像素，绿点是旋转支点。隐藏原画并切换深浅底，检查白边、残影和画进图里的棋盘格。</p></section>
+</article>
+<aside>
+<section><div class="row"><h2>位置与尺寸</h2><button id="reset">重置摆放</button></div>
+<div class="pair"><label>左上 X<input id="x" type="number" step="any" value="0"></label><label>左上 Y<input id="y" type="number" step="any" value="0"></label>
+<label>显示宽度<input id="w" type="number" step="any" min="0" value="1"></label><label>显示高度<input id="h" type="number" step="any" min="0" value="1"></label></div>
+<label><input id="lock" type="checkbox" checked> 锁定分件原始宽高比</label></section>
+<section><div class="row"><h2>支点 · 原画坐标</h2><button id="pickPivot">在图上取点</button></div>
+<div class="pair"><label>支点 X<input id="px" type="number" step="any" value="0"></label><label>支点 Y<input id="py" type="number" step="any" value="0"></label></div>
+<label><input id="center" type="checkbox" checked> 跟随图层中心</label></section>
+<section><h2>构建图层</h2>
+<label>图层 ID<input id="layerId" value="Layer001" maxlength="63" spellcheck="false"></label>
+<div class="pair"><label>横向格数<input id="gx" type="number" value="2" min="1" max="64"></label><label>纵向格数<input id="gy" type="number" value="2" min="1" max="64"></label></div>
+<p class="hint">将原始 PNG 放进项目的 layers 文件夹。这里只导出单个图层对象，未绑定动作。</p>
+<textarea id="json" rows="7" readonly aria-label="图层 JSON" placeholder="选择两张图片后预览 JSON"></textarea>
+<div class="tools"><button id="copy" disabled>复制 JSON</button><button id="download" disabled class="primary">下载图层 JSON</button></div><p id="msg" class="gold sp" role="status"></p></section>
+</aside></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),val=id=>$(id).valueAsNumber,set=(id,v)=>$(id).value=+v.toFixed(4);
+const board=$('board'),port=$('port'),seq={base:0,part:0};
+let base=null,part=null,drag=null,picking=false;
+function scan(img){
+ const W=img.naturalWidth,H=img.naturalHeight,cv=document.createElement('canvas');
+ cv.width=Math.min(W,4096);cv.height=Math.min(256,H);
+ const ctx=cv.getContext('2d',{willReadFrequently:true});
+ let left=W,top=H,right=-1,bottom=-1,zero=0,soft=0;
+ for(let y=0;y<H;y+=cv.height)for(let x=0;x<W;x+=cv.width){
+  const w=Math.min(cv.width,W-x),h=Math.min(cv.height,H-y);
+  ctx.clearRect(0,0,w,h);ctx.drawImage(img,x,y,w,h,0,0,w,h);
+  const data=ctx.getImageData(0,0,w,h).data;
+  for(let row=0,k=3;row<h;row++)for(let col=0;col<w;col++,k+=4){
+   if(!data[k]){zero++;continue}
+   if(data[k]<255)soft++;
+   left=Math.min(left,x+col);top=Math.min(top,y+row);right=Math.max(right,x+col);bottom=Math.max(bottom,y+row);
+  }
+ }
+ return {zero,soft,box:right<0?null:[left,top,right-left+1,bottom-top+1]};
+}
+async function load(side,file){
+ if(!file)return;
+ const id=++seq[side],url=URL.createObjectURL(file),img=new Image();
+ try{
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('请选择静态 PNG、JPG 或 WebP 图片。');
+  img.src=url;await img.decode();
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h||Math.max(w,h)>(side==='base'?32768:16384))throw Error('图片尺寸超出构建上限。');
+  const sig=new Uint8Array(await file.slice(0,8).arrayBuffer());
+  if(seq[side]!==id)return;
+  const info={name:file.name,w,h,png:sig.join(',')==='137,80,78,71,13,10,26,10'};
+  if(side==='part')info.alpha=scan(img);
+  img.id=side+'Img';img.alt='';img.draggable=false;$(img.id).replaceWith(img);
+  if(side==='base'){base=info;$('original').checked=true}
+  else{
+   part=info;$('visible').checked=true;$('opacity').value=100;
+   const stem=file.name.replace(/\.[^.]+$/,'');
+   $('layerId').value=/^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(stem)?stem:'Layer001';
+   const {zero,soft,box}=part.alpha,total=w*h;
+   $('stats').textContent=w+' × '+h+' px · 全透明 '+(zero*100/total).toFixed(2)+'% · 半透明 '+(soft*100/total).toFixed(2)+'% · 有效框 '+(box?'[左, 上, 宽, 高] = ['+box.join(', ')+']':'为空');
+   $('warning').textContent=!box?'全图透明，未找到有效像素。':!zero&&!soft?'整图完全不透明。若看到棋盘格，它已画进图片。':!zero?'没有完全透明的像素，请检查背景。':'';
+  }
+  reset();
+ }catch(e){alert(e.name==='Error'?e.message:'图片读取失败，请确认文件格式和尺寸。')}
+ finally{URL.revokeObjectURL(url)}
+}
+for(const id of ['base','part']){
+ $(id==='base'?'chooseBase':'choosePart').onclick=()=>$(id).click();
+ $(id).onchange=e=>{const f=e.target.files[0];e.target.value='';load(id,f)};
+}
+function reset(){
+ if(part){set('w',part.w);set('h',part.h);set('x',0);set('y',0)}
+ $('center').checked=true;$('lock').checked=true;picking=false;drag=null;render();
+}
+function place(el,x,y,w,h,frame){
+ el.style.left=x/frame.w*100+'%';el.style.top=y/frame.h*100+'%';
+ el.style.width=w/frame.w*100+'%';el.style.height=h/frame.h*100+'%';
+}
+function render(){
+ const frame=base||part,x=val('x'),y=val('y'),w=val('w'),h=val('h'),ok=[x,y,w,h].every(Number.isFinite)&&w>0&&h>0;
+ $('blank').hidden=!!frame;board.hidden=!frame;
+ $('pickPivot').disabled=$('reset').disabled=!part;
+ $('pickPivot').classList.toggle('active',picking);board.className=$('bg').value+(picking?' target':'');
+ if(ok&&$('center').checked){set('px',x+w/2);set('py',y+h/2)}
+ const px=val('px'),py=val('py');
+ $('pct').value=$('opacity').value+'%';
+ if(frame){
+  const z=$('zoom').value,k=z==='pixel'?1:Math.min((port.offsetWidth-6)/frame.w,(port.offsetHeight-6)/frame.h)*+z;
+  board.style.width=frame.w*k+'px';board.style.height=frame.h*k+'px';
+  $('baseImg').hidden=!base||!$('original').checked;
+  $('partImg').hidden=!part||!ok||!$('visible').checked;
+  $('partImg').style.opacity=+$('opacity').value/100;
+  $('canvasInfo').textContent=(base?'原画 ':'分件预览 ')+frame.w+' × '+frame.h+' px · 拖动画布移动分件，方向键微调 1 px，按住 Shift 移动 10 px。';
+  if(ok&&part)place($('partImg'),x,y,w,h,frame);
+  const box=part?.alpha.box,show=ok&&part&&$('visible').checked&&$('guides').checked;
+  $('bounds').hidden=!show||!box;$('pivot').hidden=!show||![px,py].every(Number.isFinite);
+  if(show&&box)place($('bounds'),x+box[0]*w/part.w,y+box[1]*h/part.h,box[2]*w/part.w,box[3]*h/part.h,frame);
+  $('pivot').style.left=px/frame.w*100+'%';$('pivot').style.top=py/frame.h*100+'%';
+ }
+ const id=$('layerId').value.trim(),grid=[val('gx'),val('gy')];
+ let err='';
+ if(!part||!base)err='请载入原画和分件。';
+ else if(!part.png||!(/\.png$/i.test(part.name))||/[\\/:]/.test(part.name))err='此格式仅供查看。构建请使用真实 PNG 文件。';
+ else if(!part.alpha.box)err='全透明分件无法用于对位。';
+ else if(!/^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(id))err='ID 须以英文字母开头，仅含英文字母、数字和下划线。';
+ else if(!ok||![px,py].every(Number.isFinite))err='请填入有效坐标，宽高必须大于零。';
+ else if(!grid.every(n=>Number.isInteger(n)&&n>=1&&n<=64))err='网格须为 1 至 64 的整数。';
+ $('msg').textContent=err;$('copy').disabled=$('download').disabled=!!err;
+ $('json').value=err?'':JSON.stringify({id,file:'layers/'+part.name,xy:[x,y],size:[w,h],pivot:[px,py],grid,drives:{}},null,2);
+}
+function move(x,y){set('x',x);set('y',y);render()}
+board.onpointerdown=e=>{
+ if(!part||e.button!==0)return;
+ board.focus({preventScroll:true});const rect=board.getBoundingClientRect(),k=(base||part).w/rect.width;
+ if(picking){
+  $('center').checked=false;set('px',(e.clientX-rect.left)*k);set('py',(e.clientY-rect.top)*k);picking=false;render();return;
+ }
+ board.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,k,ox:val('x'),oy:val('y')};
+};
+board.onpointermove=e=>{
+ if(drag&&drag.id===e.pointerId)move(drag.ox+Math.round((e.clientX-drag.x)*drag.k),drag.oy+Math.round((e.clientY-drag.y)*drag.k));
+};
+board.onlostpointercapture=()=>drag=null;
+board.onkeydown=e=>{
+ const step=e.shiftKey?10:1,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+ if(e.key==='Escape'){picking=false;render()}
+ if(!part||!d)return;e.preventDefault();move(val('x')+d[0],val('y')+d[1]);
+};
+for(const field of document.querySelectorAll('input:not([type=file]),select'))field.oninput=()=>{
+ const id=field.id;
+ if(id==='px'||id==='py')$('center').checked=false;
+ if(part&&$('lock').checked){
+  if((id==='w'||id==='lock')&&val('w')>0)set('h',val('w')*part.h/part.w);
+  if(id==='h'&&val('h')>0)set('w',val('h')*part.w/part.h);
+ }
+ render();
+};
+$('pickPivot').onclick=()=>{picking=!picking;$('guides').checked=true;$('visible').checked=true;render();board.focus({preventScroll:true})};
+$('reset').onclick=reset;
+$('solo').onclick=()=>{$('original').checked=false;$('visible').checked=true;$('opacity').value=100;render()};
+$('half').onclick=()=>{$('opacity').value=50;render()};$('full').onclick=()=>{$('opacity').value=100;render()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('json').value);$('msg').textContent='已复制图层对象。'}
+ catch{$('json').select();$('msg').textContent='已选中文本，请按 Ctrl+C 或 ⌘C 复制。'}
+};
+$('download').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('json').value+'\n'],{type:'application/json'}));
+ a.download=$('layerId').value.trim()+'.layer.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+window.addEventListener('resize',render);render();
+</script></body></html>

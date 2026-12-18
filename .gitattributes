@@ -1,0 +1,9 @@
+* -text
+*.py diff=python
+*.mp4 binary
+*.zipzi binary
+*.moc3 binary
+*.cmo3 binary
+*.can3 binary
+*.png binary
+*.jpg binary
